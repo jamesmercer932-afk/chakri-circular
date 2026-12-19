@@ -18,7 +18,7 @@ GitHub keeps a copy of the code; it can't run the site. `data/` (jobs, admin key
 
 ## Option 1: Cloudflare's free plan (no card)
 
-Always on, keeps its data, checks the job pages every 10 minutes, and needs no payment card. The site runs inside one Cloudflare "Durable Object" with its own database. The free plan allows 100,000 requests a day; past that, requests fail until 06:00 Bangladesh time. They are never billed. The address ends in `workers.dev`. The job assistant uses its built-in rules there, because no language model runs on Cloudflare.
+Always on, keeps its data, checks the job pages every 10 minutes, and needs no payment card. The site runs inside one Cloudflare "Durable Object" with its own database. The free plan allows 100,000 requests a day; past that, requests fail until 06:00 Bangladesh time. They are never billed. The address ends in `workers.dev`. The job assistant uses Cloudflare's free Qwen 3.8 27B model. The site stops using it at about 8,000 of the 10,000 free daily AI units (roughly 70 CV reads), then uses its built-in rules until 06:00 Bangladesh time. Set `AI_OFF` to `1` in the Worker's settings to keep CV text away from the model.
 
 1. **Account.** Sign up at https://dash.cloudflare.com/sign-up. Don't add a card or pick a paid plan.
 2. **Tools**, once, in the project folder: `npm install`

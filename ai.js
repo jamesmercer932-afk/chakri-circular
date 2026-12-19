@@ -25,11 +25,13 @@ Use null for anything the text does not say. Never guess.
 - driving_licence, shorthand: true only if the text says so, false if it says they have none.
 - question: what the text asks about, if it asks a question. age_limit = minimum or maximum age. fee = paying an application fee. how_to_apply = how or where to apply. deadline = last date. salary = pay. payment_scam = someone wants money for a job. quota = quotas. other = any other question. null if it asks nothing.`;
 
-export function createAI({ url = 'http://127.0.0.1:11434/v1', model = 'qwen3:4b', key = '' } = {}) {
-  const base = url.replace(/\/+$/, ''), host = new URL(base).hostname, local = ['127.0.0.1', 'localhost', '[::1]'].includes(host);
+// send: instead of an address, a function that takes the request and returns the model's reply (used on Cloudflare).
+export function createAI({ url = 'http://127.0.0.1:11434/v1', model = 'qwen3:4b', key = '', send = null, name = model, host: owner = null, ready: isReady = null, extra = {} } = {}) {
+  const base = url.replace(/\/+$/, ''), host = owner ?? new URL(base).hostname, local = !send && ['127.0.0.1', 'localhost', '[::1]'].includes(host);
   const headers = { 'Content-Type': 'application/json', ...(key && { Authorization: 'Bearer ' + key }) };
   let seen = { at: 0, ready: false };
   async function ready() {
+    if (send) return isReady ? isReady() : true;
     if (Date.now() - seen.at < 30000) return seen.ready;
     let ok = false;
     try {
@@ -40,16 +42,19 @@ export function createAI({ url = 'http://127.0.0.1:11434/v1', model = 'qwen3:4b'
     return seen.ready;
   }
   async function read(text, asked) {
-    const r = await fetch(base + '/chat/completions', {
-      method: 'POST', headers, signal: AbortSignal.timeout(120000),
-      body: JSON.stringify({
-        model, temperature: 0, max_tokens: 500, ...(local && { reasoning_effort: 'none' }),
-        response_format: { type: 'json_schema', json_schema: { name: 'details', strict: true, schema: SCHEMA } },
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (asked ? `They were just asked for: ${asked}.\n` : '') + `<text>\n${text}\n</text>` }],
-      }),
-    });
-    if (!r.ok) throw new Error(`The model answered ${r.status}`);
-    const out = JSON.parse((await r.json()).choices[0].message.content.replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+    const request = {
+      temperature: 0, max_tokens: 500, ...(local && { reasoning_effort: 'none' }), ...extra,
+      response_format: { type: 'json_schema', json_schema: { name: 'details', strict: true, schema: SCHEMA } },
+      messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: (asked ? `They were just asked for: ${asked}.\n` : '') + `<text>\n${text}\n</text>` }],
+    };
+    let reply;
+    if (send) reply = await send(request);
+    else {
+      const r = await fetch(base + '/chat/completions', { method: 'POST', headers, signal: AbortSignal.timeout(120000), body: JSON.stringify({ model, ...request }) });
+      if (!r.ok) throw new Error(`The model answered ${r.status}`);
+      reply = (await r.json()).choices[0].message.content;
+    }
+    const out = typeof reply === 'object' && reply ? reply : JSON.parse(String(reply).replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
     // Keep only values the site understands, whatever the model returned.
     const n = (v, max) => (typeof v === 'number' && v >= 0 && v <= max ? Math.floor(v) : null), b = v => (typeof v === 'boolean' ? v : null);
     return {
@@ -59,5 +64,5 @@ export function createAI({ url = 'http://127.0.0.1:11434/v1', model = 'qwen3:4b'
       question: TOPICS.includes(out.question) ? out.question : null,
     };
   }
-  return { ready, read, about: { model, local, host } };
+  return { ready, read, about: { model: name, local, host } };
 }
