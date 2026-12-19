@@ -2,7 +2,7 @@
 
 The site keeps its database in a file and checks job pages every few minutes. It needs a host that keeps files and never sleeps. Free plans that sleep or wipe files (Render's free web service, for example) would lose your circulars and stop the checks.
 
-**Nobody gets in without the password.** Both options below set `TRUST_PROXY=1`, which locks every page. The browser asks for a user name (type anything) and a password, which is in `data/site-password.txt` after the first start. Search engines can't read the site. Don't set `PUBLIC=1` unless you want it open to everyone.
+**Nobody gets in without the password.** Options 2 and 3 set `TRUST_PROXY=1`, which locks every page. The browser asks for a user name (type anything) and a password, which is in `data/site-password.txt` after the first start. Search engines can't read the site. Don't set `PUBLIC=1` unless you want it open to everyone.
 
 ## Code on GitHub (private)
 
@@ -16,7 +16,21 @@ GitHub keeps a copy of the code; it can't run the site. `data/` (jobs, admin key
 
    Git opens a GitHub sign-in window the first time.
 
-## Option 1: show people today, from your own PC
+## Option 1: Cloudflare's free plan (no card)
+
+Always on, keeps its data, checks the job pages every 10 minutes, and needs no payment card. The site runs inside one Cloudflare "Durable Object" with its own database. The free plan allows 100,000 requests a day; past that, requests fail until 06:00 Bangladesh time. They are never billed. The address ends in `workers.dev`. The job assistant uses its built-in rules there, because no language model runs on Cloudflare.
+
+1. **Account.** Sign up at https://dash.cloudflare.com/sign-up. Don't add a card or pick a paid plan.
+2. **Tools**, once, in the project folder: `npm install`
+3. **Sign in** from this PC: `npx wrangler login` (opens Cloudflare in the browser).
+4. **Password and admin key**, made once in `data/cloud-secrets.json`: `node cloud/secrets.js`
+5. **Put it online:** `npx wrangler deploy --secrets-file data/cloud-secrets.json`. It prints the address.
+6. **Move your jobs and files:** `node cloud/move.js https://THE-ADDRESS`. Jobs only go into an empty site, so running it twice is safe.
+7. **Check the lock:** `node cloud/check.js https://THE-ADDRESS`. Every line must start with `ok`.
+
+The site opens nothing, not even its pictures, without the password in `data/cloud-secrets.json` (any user name). If that file's password is missing on Cloudflare, every page says "This site is private." To change the password, edit the file and run step 5 again. Update the site after code changes with step 5. Cloudflare keeps 30 days of database history, but you should still keep `data/` on your PC.
+
+## Option 2: show people today, from your own PC
 
 Free, no account. The site is online only while your PC and both windows are running, and the address changes each time.
 
@@ -25,7 +39,7 @@ Free, no account. The site is online only while your PC and both windows are run
 3. In another window: `cloudflared tunnel --url http://localhost:3000`
 4. Share the `https://….trycloudflare.com` address it prints, and the site password, only with people who should see it.
 
-## Option 2: always on, with a free Google Cloud server
+## Option 3: always on, with a free Google Cloud server (needs a card)
 
 Google's free tier includes one small `e2-micro` server a month in certain US regions. Google decides the limits and can change them: read https://docs.cloud.google.com/free first, and set a billing alert so a mistake can't cost you much.
 

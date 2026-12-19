@@ -13,7 +13,7 @@ A job finder and circular board for Bangladesh, in English and Bangla. Needs Nod
 - **Private by default online:** when the site runs behind a proxy (`TRUST_PROXY=1`) or on an outside address, every page needs a password. It is created on first start in `data/site-password.txt`; edit that file and restart to change it. Any user name works. `PUBLIC=1` removes the lock; `PRIVATE=1` turns it on for a local run.
 - **Settings** (environment variables): `PORT`, `HOST` (default `127.0.0.1`, this computer only), `AUTO_APPROVE=1` to skip moderation, `TELETALK=0` to stop reading Teletalk’s government job list, `CHECK_MINUTES` (default 10, minimum 5), `TRUST_PROXY=1` when behind a proxy, `SEED=1` to fill a new database with made-up samples.
 
-To put it online, see [DEPLOY.md](DEPLOY.md).
+To put it online, see [DEPLOY.md](DEPLOY.md). The free Cloudflare version runs the same site (`core.js`) through `cloud/worker.js`.
 
 ## Job assistant
 

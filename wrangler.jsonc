@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chakri-circular",
+  "main": "cloud/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // run_worker_first keeps the password in front of every file.
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "JobBoard" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JobBoard"] }],
+  "triggers": { "crons": ["*/10 * * * *"] }
+}
