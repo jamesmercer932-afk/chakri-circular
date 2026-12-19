@@ -1,5 +1,4 @@
 // Runs the site on Cloudflare's free plan. The site itself is in core.js.
-// Every request, pictures and scripts included, goes through the password check in core.js.
 import { DurableObject } from 'cloudflare:workers';
 import { createCore } from '../core.js';
 import { SOURCES } from '../sources.js';
@@ -59,7 +58,7 @@ export class JobBoard extends DurableObject {
       },
     });
     this.core = createCore({
-      db, files, ai: ai || null, locked: true, adminKey: env.ADMIN_KEY, sitePassword: env.SITE_PASSWORD, sources: SOURCES,
+      db, files, ai: ai || null, adminKey: env.ADMIN_KEY, sources: SOURCES,
       atomic: work => ctx.storage.transactionSync(work),
       asset: async name => { const r = await env.ASSETS.fetch('https://assets.local/' + name); return r.ok ? r.arrayBuffer() : null; },
     });
@@ -74,11 +73,11 @@ export class JobBoard extends DurableObject {
   }
 }
 
-const ready = env => env.SITE_PASSWORD?.length >= 16 && env.ADMIN_KEY?.length >= 16;
+const ready = env => env.ADMIN_KEY?.length >= 16;
 const board = env => env.BOARD.get(env.BOARD.idFromName('main'), { locationHint: 'apac' });
 
 export default {
-  // Without both secrets nothing opens at all.
-  fetch: (request, env) => (ready(env) ? board(env).fetch(request) : new Response('This site is private.', { status: 503, headers: { 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } })),
+  // Without an admin key nobody could moderate, so the site stays closed until one is set.
+  fetch: (request, env) => (ready(env) ? board(env).fetch(request) : new Response('This site is not set up yet.', { status: 503, headers: { 'Cache-Control': 'no-store' } })),
   scheduled: async (event, env) => { if (ready(env)) await board(env).check(); },
 };

@@ -72,8 +72,8 @@ async function readPage(url) {
 // files:  put(id, ext, bytes), get(id, ext) -> body or null, remove(id, ext)
 // asset:  async name -> body of a file in public/, or null
 // atomic: runs a function so that all of its database changes are kept, or none
-export function createCore({ db, files, asset, atomic, adminKey, sitePassword = null, locked = true, ai = null, seed = false, autoApprove = false, postLimit = 10, sources = [], fetchPage = readPage }) {
-  if (!adminKey || (locked && !sitePassword)) throw new Error('The admin key or site password is missing');
+export function createCore({ db, files, asset, atomic, adminKey, ai = null, seed = false, autoApprove = false, postLimit = 10, sources = [], fetchPage = readPage }) {
+  if (!adminKey) throw new Error('The admin key is missing');
   const fresh = !db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'jobs'").get();
   db.exec(`
     CREATE TABLE IF NOT EXISTS jobs (
@@ -152,17 +152,6 @@ export function createCore({ db, files, asset, atomic, adminKey, sitePassword = 
     if (recent.length >= max) throw new HttpError(429, 'rate_limited');
     recent.push(now); hits.set(bucket, recent);
     if (hits.size > 10000) hits.delete(hits.keys().next().value);
-  };
-  // A private site opens nothing, not even its icon, without the password (any user name) or the admin key.
-  const allowed = req => {
-    if (!locked) return true;
-    const basic = /^Basic (.+)$/i.exec(req.headers.get('authorization') ?? '');
-    if (basic) {
-      const text = Buffer.from(basic[1], 'base64').toString('utf8');
-      if (same(text.slice(text.indexOf(':') + 1), sitePassword)) return true;
-      limit('password:' + req.ip, 20);
-    }
-    return isAdmin(req);
   };
   const isAdmin = req => {
     const given = req.headers.get('x-admin-key');
@@ -316,12 +305,10 @@ export function createCore({ db, files, asset, atomic, adminKey, sitePassword = 
     const headers = {
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
       'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'",
-      ...(locked && { 'X-Robots-Tag': 'noindex, nofollow' }),
     };
     const send = (status, body, type, cache, more) => new Response(body, { status, headers: { ...headers, 'Content-Type': type, 'Cache-Control': cache, ...more } });
     const json = (status, data) => send(status, JSON.stringify(data), 'application/json; charset=utf-8', 'no-store');
     try {
-      if (!allowed(req)) return send(401, 'This site is private.', 'text/plain; charset=utf-8', 'no-store', { 'WWW-Authenticate': 'Basic realm="Private site", charset="UTF-8"' });
       const url = new URL(req.url);
       if (url.pathname.startsWith('/api/')) {
         const out = await api(req, url);

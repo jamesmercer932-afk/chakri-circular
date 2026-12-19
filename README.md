@@ -10,7 +10,7 @@ A job finder and circular board for Bangladesh, in English and Bangla. Needs Nod
 - **Adding many circulars:** list them in a file like `circulars/2026-12.js`, then run `node import.js circulars/2026-12.js` while the site is running. Posts made with the admin key go live at once.
 - **Data** is in `data/` (SQLite database and uploaded files). Back up that folder.
 - **Automatic checking:** while the site runs, it reads the official pages in `sources.js` every 10 minutes and publishes new posts at once. `/admin` shows when each was last read and any error. To hide an automatic post, reject or delete it; it won't come back.
-- **Private by default online:** when the site runs behind a proxy (`TRUST_PROXY=1`) or on an outside address, every page needs a password. It is created on first start in `data/site-password.txt`; edit that file and restart to change it. Any user name works. `PUBLIC=1` removes the lock; `PRIVATE=1` turns it on for a local run.
+- **Open to everyone:** visitors need no account or password. Only moderation (`/admin`) needs the admin key.
 - **Settings** (environment variables): `PORT`, `HOST` (default `127.0.0.1`, this computer only), `AUTO_APPROVE=1` to skip moderation, `TELETALK=0` to stop reading Teletalk’s government job list, `CHECK_MINUTES` (default 10, minimum 5), `TRUST_PROXY=1` when behind a proxy, `SEED=1` to fill a new database with made-up samples.
 
 To put it online, see [DEPLOY.md](DEPLOY.md). The free Cloudflare version runs the same site (`core.js`) through `cloud/worker.js`.

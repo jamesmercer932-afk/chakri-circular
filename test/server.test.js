@@ -133,25 +133,10 @@ test('the Teletalk list is added newest first without repeating posts entered by
   assert.equal((await (await fetch(base + '/api/admin/jobs', { headers })).json()).checks[0].error, '1 posts could not be read');
 });
 
-test('a private site opens nothing without the password', async t => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jobs-'));
-  fs.writeFileSync(path.join(dataDir, 'site-password.txt'), 'correct:horse\n');
-  const { call, admin } = await start(t, { seed: true, locked: true, dataDir });
-  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
-  const login = p => ({ authorization: 'Basic ' + Buffer.from('anyone:' + p).toString('base64') });
-  const paths = ['/', '/admin', '/job/1', '/app.js', '/style.css', '/nothing', '/api/jobs', '/api/open', '/api/jobs/1', '/api/jobs/1/file', '/api/assistant', '/api/admin/jobs'];
-  for (const p of paths) {
-    const r = await call('GET', p);
-    assert.equal(r.status, 401, p);
-    assert.equal(r.data, 'This site is private.', p);
-  }
-  assert.equal((await call('POST', '/api/jobs', { body: good })).status, 401);
-  assert.equal((await call('GET', '/api/jobs', { headers: login('wrong') })).status, 401);
-  assert.equal((await call('GET', '/api/jobs', { headers: login('correct:horse') })).status, 200);
-  assert.equal((await call('GET', '/', { headers: login('correct:horse') })).status, 200);
-  assert.equal((await call('GET', '/api/admin/jobs', { headers: login('correct:horse') })).status, 403);
-  assert.equal((await call('GET', '/api/admin/jobs', { headers: admin })).status, 200);
-  for (let i = 0; i < 19; i++) await call('GET', '/', { headers: login('guess' + i) });
-  assert.equal((await call('GET', '/', { headers: login('guess') })).status, 429);
-  assert.equal((await call('GET', '/', { headers: login('correct:horse') })).status, 200);
+test('anyone can read the site, but only the admin key moderates', async t => {
+  const { call } = await start(t);
+  for (const p of ['/', '/admin', '/app.js', '/api/jobs', '/api/open']) assert.equal((await call('GET', p)).status, 200, p);
+  for (let i = 0; i < 20; i++) assert.equal((await call('GET', '/api/admin/jobs', { headers: { 'x-admin-key': 'guess' + i } })).status, 403);
+  assert.equal((await call('GET', '/api/admin/jobs', { headers: { 'x-admin-key': 'guess' } })).status, 429);
+  assert.equal((await call('POST', '/api/admin/restore', { body: { jobs: [{}], seen: [] } })).status, 403);
 });
